@@ -21,3 +21,6 @@ Pause time. Queue a normal B2 job, then an urgent B2 job. Resume and watch the u
 - health.py is an educational 25-neighbor score on 800 synthetic samples, generated from wait time, distance and battery. This is not validated predictive maintenance. A fault or five consecutive blocked ticks triggers a rule-based anomaly flag.
 - Queue, robot states, walls and metrics reset on restart. The UI lists the latest 100 persisted robot events. Container removal deletes the database unless backed up.
 - Tests: python -m unittest -v. Frontend: npm run build. See RAPOR.md for Turkish presentation notes.
+
+## Reliability additions
+`/health` reports process liveness. Set `FLEET_DB` to a writable path to preserve the event database across container restarts using a mounted volume. Simulation state itself still resets. A robot without sufficient energy for a grid edge enters the simulated fault state. Repair clears the task; the demo does not simulate physical recovery or towing. Keep the service local; authentication and multi-agent deadlock resolution are not implemented.
