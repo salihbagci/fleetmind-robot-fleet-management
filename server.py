@@ -1,5 +1,6 @@
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+import os
 from fastapi import FastAPI, WebSocket, HTTPException, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from engine import Fleet
@@ -8,7 +9,7 @@ from engine import Fleet
 @asynccontextmanager
 async def lifespan(app):
     global fleet
-    fleet = Fleet()
+    fleet = Fleet(os.getenv('FLEET_DB', 'history.db'))
 
     async def clock():
         while True:
@@ -17,12 +18,21 @@ async def lifespan(app):
                 fleet.tick()
 
     task = asyncio.create_task(clock())
-    yield
-    task.cancel()
-    fleet.db.close()
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+        fleet.db.close()
 
 
 app = FastAPI(title="FleetMind", lifespan=lifespan)
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
 
 
 @app.get("/api/fleet")
