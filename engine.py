@@ -102,7 +102,7 @@ class Fleet:
             return
         elif d == "repair" and i in self.faults:
             self.faults.remove(i)
-            r["state"] = "idle"
+            r.update(state="idle", dest="", path=[], park=None, auto=False, speed=0)
         elif d == "fault" and r["state"] == "idle":
             self.faults.add(i)
             r["auto"] = False
@@ -201,6 +201,11 @@ class Fleet:
                 if not r["path"]:
                     r["state"] = "parking" if parking else "waiting"
                     r["wait"] += 1
+                    continue
+                if r["battery"] < 0.18:
+                    r.update(state="fault", speed=0, path=[])
+                    self.faults.add(r["id"])
+                    self.log(r, "battery_depleted")
                     continue
                 r.update(
                     pos=r["path"].pop(0),
